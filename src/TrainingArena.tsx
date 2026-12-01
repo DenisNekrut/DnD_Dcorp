@@ -432,7 +432,7 @@ export default function TrainingArena({characters}:Props) {
       </section>
       <section className="training-command-section training-combat">
         <div className="training-panel-title"><h2>Тренировочная площадка</h2><span>РАУНД {round}</span></div>
-        <div className={`training-opponent ${target}`}><div className="opponent-emblem">{targetPresets[target].symbol}</div><div><strong>{targetPresets[target].name}</strong><span>{targetPresets[target].description}</span></div><div className="opponent-hp"><b>{!targetPresets[target].aggressive && target==="dummy"?"∞":targetHp}</b><small>{target==="dummy"?"прочность":"хитов"}</small></div></div>
+        <div className={`training-opponent ${target}`}><div className="opponent-emblem">{targetPresets[target].symbol}</div><div><strong>{targetPresets[target].name}</strong><span>{targetPresets[target].description}</span></div><div className="opponent-hp" key={targetHp}><b>{!targetPresets[target].aggressive && target==="dummy"?"∞":targetHp}</b><small>{target==="dummy"?"прочность":"хитов"}</small></div></div>
         {target==="troll"&&<p className="training-muted">Регенерация: до 10 хитов в начале хода противников. Кислота или огонь подавляют её до следующего хода.</p>}
         <div className="training-opponent-settings">
           <label className="training-field">Хиты противника<input type="number" min="1" max="9999" value={targetHp} onChange={event=>setTargetHp(Math.max(1,Math.min(9999,Number(event.target.value)||1)))}/></label>
