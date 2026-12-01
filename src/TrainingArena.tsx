@@ -80,7 +80,7 @@ const makeTrainingHero=(className:string,level:number,scores:Record<string,numbe
   const con=trainingModifier(scores.con??10);
   const maxHp=Math.max(1,hitDie+con+(level-1)*Math.max(1,Math.floor(hitDie/2)+1+con));
   const spellcaster=TRAINING_SPELLCASTERS.includes(className);
-  return {id:"training-template",name:"Тренировочный "+className,className,level,abilityScores:scores,skillProficiencies:[],rawData:{features:TRAINING_FEATURES[className]??[],spells:spellcaster?["Тест заклинательной атаки"]:[],attacks:["Обычная атака"]},derived:{maxHp,armorClass:10+trainingModifier(scores.dex??10),speed:30}};
+  return {id:"training-template",name:"Тренировочный "+className,className,level,abilityScores:scores,skillProficiencies:[],rawData:{features:TRAINING_FEATURES[className]??[],spells:spellcaster?["Тест заклинательной атаки"]:[],attacks:["Обычная атака"]},derived:{maxHp,armorClass:10+trainingModifier(scores.dex??10),speed:9}};
 };
 
 export default function TrainingArena({characters}:Props) {
@@ -297,7 +297,7 @@ export default function TrainingArena({characters}:Props) {
         visited.add(key);queue.push([next,steps+1]);
       }
     }
-    const movementLimitMeters=Math.max(0,Number(hero.derived.speed||0)*0.3);
+    const movementLimitMeters=Math.max(0,Number(hero.derived.speed||0));
     const movementRemainingMeters=Math.max(0,movementLimitMeters-movementUsedMeters);
     const pathMeters=pathLength===null?0:pathLength*CELL_METERS;
     if(pathLength===null){addLog("Путь перекрыт препятствиями или занят целью.");return;}
@@ -425,7 +425,7 @@ export default function TrainingArena({characters}:Props) {
           <label className="training-field">Уровень героя<input type="number" min="1" max="20" value={trainingLevel} onChange={event=>setTrainingLevel(Math.max(1,Math.min(20,Number(event.target.value)||1)))}/></label>
           <div className="training-template-abilities"><strong>Характеристики тренировочного героя</strong><div>{TRAINING_HEROES.map(key=><label key={key}>{abilityList.find(item=>item.id===key)?.name}<input type="number" min="1" max="30" value={trainingScores[key]} onChange={event=>setTrainingScores(current=>({...current,[key]:Math.max(1,Math.min(30,Number(event.target.value)||1))}))}/></label>)}</div><small>Профиль временный: он не создаёт персонажа и не сохраняется в коллекции.</small></div>
         </>}
-        <div className="training-hero-stats"><div><span>Уровень</span><strong>{hero.level}</strong></div><div><span>Класс защиты</span><strong>{armorClass}</strong></div><div><span>Скорость</span><strong>{Number((hero.derived.speed * 0.3).toFixed(1))} м</strong></div></div>
+        <div className="training-hero-stats"><div><span>Уровень</span><strong>{hero.level}</strong></div><div><span>Класс защиты</span><strong>{armorClass}</strong></div><div><span>Скорость</span><strong>{Number((hero.derived.speed).toFixed(1))} м</strong></div></div>
         <div className="training-panel-title"><h2>Тип испытания</h2></div>
         <div className="training-targets">{(Object.keys(targetPresets) as TargetMode[]).map(key=><button key={key} className={target===key?"selected":""} onClick={()=>reset(key)}><b>{targetPresets[key].symbol} {targetPresets[key].name}</b><small>{key==="dummy"?"Проверка атак и урона":key==="skeleton"?"Нежить и контроль":key==="troll"?"Выносливость и высокий запас хитов":"Бой и получение урона"}</small></button>)}</div>
         <button className="training-reset" onClick={()=>reset()}><RotateCcw size={15}/> Сбросить тренировку</button>
