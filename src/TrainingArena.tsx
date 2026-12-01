@@ -102,6 +102,7 @@ export default function TrainingArena({characters}:Props) {
     setLastDamage(0);
     setTargetImpactVersion(0);
     setHeroImpactVersion(0);
+    setExtraImpactVersions({});
     setLog(["Выбран герой: "+hero.name+". Показатели тренировочной сцены сброшены."]);
   },[hero?.id,heroSource,trainingClass,trainingLevel,trainingScores]);
   const [target,setTarget] = useState<TargetMode>("dummy");
@@ -123,6 +124,7 @@ export default function TrainingArena({characters}:Props) {
   const [lastDamage,setLastDamage] = useState(0);
   const [targetImpactVersion,setTargetImpactVersion] = useState(0);
   const [heroImpactVersion,setHeroImpactVersion] = useState(0);
+  const [extraImpactVersions,setExtraImpactVersions] = useState<Record<number,number>>({});
   const [movementUsedMeters,setMovementUsedMeters]=useState(0);
   const [selectedActionCost,setSelectedActionCost]=useState<"action"|"bonus"|"reaction"|"free"|"auto">("auto");
   const [weaponAttackAbility,setWeaponAttackAbility]=useState<"str"|"dex">("str");
@@ -212,7 +214,7 @@ export default function TrainingArena({characters}:Props) {
     const targetName=useExtra?targetPresets[nearestExtra!.type].name:targetPresets[target].name;
     const targetAc=useExtra?targetPresets[nearestExtra!.type].ac+(coverCells.includes(gridKey(nearestExtra!.position))?2:0):Math.max(1,Math.min(40,Number(targetArmorClass)||10))+(coverCells.includes(gridKey(targetPosition))?2:0);
     const applyDamage=(amount:number)=>{
-      if(useExtra&&nearestExtra){setExtraOpponents(current=>current.map(enemy=>enemy.id===nearestExtra.id?{...enemy,hp:Math.max(0,enemy.hp-amount)}:enemy));}
+      if(useExtra&&nearestExtra){setExtraImpactVersions(current=>({...current,[nearestExtra.id]:(current[nearestExtra.id]??0)+1}));setExtraOpponents(current=>current.map(enemy=>enemy.id===nearestExtra.id?{...enemy,hp:Math.max(0,enemy.hp-amount)}:enemy));}
       else {setTargetImpactVersion(version=>version+1);if(targetPresets[target].aggressive)setTargetHp(current=>Math.max(0,current-amount));}
     };
     const hit=die===20 || (die!==1 && die+bonus>=targetAc);
@@ -280,11 +282,11 @@ export default function TrainingArena({characters}:Props) {
       if(target==="troll"&&(damageType==="acid"||damageType==="fire")&&primary.damage>0)setTargetRegenerationSuppressed(true);
     }
     const extraDamage=new Map(updates.filter(item=>item.id!=="primary").map(item=>[Number(item.id),item]));
-    if(extraDamage.size)setExtraOpponents(current=>current.map(enemy=>{
+    if(extraDamage.size){setExtraImpactVersions(current=>{const next={...current};for(const id of extraDamage.keys())next[id]=(next[id]??0)+1;return next;});setExtraOpponents(current=>current.map(enemy=>{
       const result=extraDamage.get(enemy.id);
       if(!result)return enemy;
       return {...enemy,hp:Math.max(0,enemy.hp-result.damage),regenerationSuppressed:enemy.type==="troll"&&(damageType==="acid"||damageType==="fire")&&result.damage>0?true:enemy.regenerationSuppressed};
-    }));
+    }));}
     addLog("Зона ("+areaShape+", "+areaSize+" м), тип урона: "+(damageTypes.find(item=>item.id===damageType)?.name??damageType)+", спасбросок "+(abilityList.find(item=>item.id===areaSaveAbility)?.name??areaSaveAbility)+", Сл "+dc+": "+updates.map(item=>item.name+" — d20 "+item.saveRoll+" + "+item.saveBonus+" = "+item.total+(item.success?" (успех)":" (провал)")+", "+defenseNames[item.defense]+"; "+item.damage+" урона").join("; ")+". Сначала применена половина урона за успешный спасбросок, затем защита от выбранного типа урона.");
   };
   const moveHeroTo=(destination:GridPoint)=>{
@@ -485,7 +487,7 @@ export default function TrainingArena({characters}:Props) {
         <div className="training-grid" role="grid" aria-label="Тактическое поле 9 на 7 клеток">
           {Array.from({length:GRID_ROWS},(_,y)=>Array.from({length:GRID_COLS},(_,x)=>{
             const point={x,y},key=gridKey(point),isHero=key===gridKey(heroPosition),isTarget=key===gridKey(targetPosition),extra=extraOpponents.find(enemy=>gridKey(enemy.position)===key),blocked=obstacles.includes(key),cover=coverCells.includes(key);
-            return <button type="button" role="gridcell" aria-label={`Клетка ${x+1}, ${y+1}${isHero?", герой":""}${isTarget?", цель":""}${extra?", "+targetPresets[extra.type].name:""}${blocked?", препятствие":""}${cover?", укрытие":""}`} key={`${key}-${isHero?heroImpactVersion:isTarget?String(targetHp)+"-"+targetImpactVersion:String(extra?.hp??"")}`} className={`training-cell${isHero?" hero-cell":""}${isTarget?" target-cell":""}${extra?" extra-target-cell":""}${isHero&&heroImpactVersion>0?" hero-hit-impact":""}${isTarget&&targetImpactVersion>0?" target-hit-impact":""}${isTarget&&targetHp<targetPresets[target].hp?" target-damaged":""}${extra&&extra.hp<targetPresets[extra.type].hp?" target-damaged":""}${blocked?" blocked-cell":""}${cover?" cover-cell":""}${showArea&&isInSpellArea(point)?" spell-area-cell":""}`} disabled={(blocked&&terrainMode==="move")||(isHero&&!placingTarget&&terrainMode==="move")} onClick={()=>handleGridCell(point)}>{isHero?"Г":isTarget?targetPresets[target].symbol:extra?targetPresets[extra.type].symbol:blocked?"▦":cover?"▧":showArea&&isInSpellArea(point)?"·":""}</button>;
+            return <button type="button" role="gridcell" aria-label={`Клетка ${x+1}, ${y+1}${isHero?", герой":""}${isTarget?", цель":""}${extra?", "+targetPresets[extra.type].name:""}${blocked?", препятствие":""}${cover?", укрытие":""}`} key={`${key}-${isHero?heroImpactVersion:isTarget?String(targetHp)+"-"+targetImpactVersion:extra?String(extra.hp)+"-"+(extraImpactVersions[extra.id]??0):""}`} className={`training-cell${isHero?" hero-cell":""}${isTarget?" target-cell":""}${extra?" extra-target-cell":""}${isHero&&heroImpactVersion>0?" hero-hit-impact":""}${(isTarget&&targetImpactVersion>0)||(extra&&(extraImpactVersions[extra.id]??0)>0)?" target-hit-impact":""}${isTarget&&targetHp<targetPresets[target].hp?" target-damaged":""}${extra&&extra.hp<targetPresets[extra.type].hp?" target-damaged":""}${blocked?" blocked-cell":""}${cover?" cover-cell":""}${showArea&&isInSpellArea(point)?" spell-area-cell":""}`} disabled={(blocked&&terrainMode==="move")||(isHero&&!placingTarget&&terrainMode==="move")} onClick={()=>handleGridCell(point)}>{isHero?"Г":isTarget?targetPresets[target].symbol:extra?targetPresets[extra.type].symbol:blocked?"▦":cover?"▧":showArea&&isInSpellArea(point)?"·":""}</button>;
           }))}
         </div>
           </div>
