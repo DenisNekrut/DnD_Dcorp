@@ -91,12 +91,16 @@ type ApiCharacter = { id: string; name: string; data: Record<string, unknown> };
 type ApiCampaign = { id: string; name: string; description?: string | null; applicationsOpen?: boolean; ownerId?: string; memberships?: Array<{ status: string; role?: string }>; _count?: { memberships?: number } };
 type GuestWorkspace = { campaigns: Campaign[]; characters: Character[] };
 const GUEST_STORAGE_KEY = "dnd-dcorp-guest-workspace-v1";
+const normalizeMetricSpeed = (value: unknown): number => {
+  const speed = Number(value ?? 9);
+  return speed > 15 ? Number((speed * 0.3).toFixed(1)) : speed;
+};
 function readGuestWorkspace(): GuestWorkspace {
   try {
     const raw = window.localStorage.getItem(GUEST_STORAGE_KEY);
     if (!raw) return { campaigns: [], characters: [] };
     const parsed = JSON.parse(raw) as Partial<GuestWorkspace>;
-    return { campaigns: Array.isArray(parsed.campaigns) ? parsed.campaigns : [], characters: Array.isArray(parsed.characters) ? parsed.characters : [] };
+    return { campaigns: Array.isArray(parsed.campaigns) ? parsed.campaigns : [], characters: Array.isArray(parsed.characters) ? parsed.characters.map(character => ({ ...character, rawData: { ...(character.rawData ?? {}), speed: normalizeMetricSpeed(character.rawData?.speed ?? character.derived.speed) }, derived: { ...character.derived, speed: normalizeMetricSpeed(character.derived.speed) } })) : [] };
   } catch { return { campaigns: [], characters: [] }; }
 }
 
@@ -111,10 +115,10 @@ function mapApiCharacter(item: ApiCharacter): Character {
     className: String(data.characterClass ?? ""), background: String(data.background ?? ""),
     alignment: String(data.alignment ?? ""), level: Number(data.level ?? 1),
     abilityScores: scores, skillProficiencies: Array.isArray(data.skillProficiencies) ? data.skillProficiencies as string[] : [],
-    rawData: data,
+    rawData: { ...data, speed: normalizeMetricSpeed(data.speed) },
     derived: {
       maxHp: Number(hp.maximum ?? 1), armorClass: Number(data.armorClass ?? 10),
-      initiative: Number(data.initiative ?? 0), speed: Number(data.speed ?? 30),
+      initiative: Number(data.initiative ?? 0), speed: normalizeMetricSpeed(data.speed),
       passivePerception: Number(data.passivePerception ?? 10), hitDie: String(hitDice.die ?? "d8").replace("d", "к"),
     },
   };
@@ -403,7 +407,7 @@ function App() {
     const modifier=(score:number)=>Math.floor((score-10)/2);
     const conMod=modifier(finalScores.con); const dexMod=modifier(finalScores.dex); const wisMod=modifier(finalScores.wis);
     const hitDie=classHitDice[characterClass];
-    const speed=characterAncestry==="Дварф"||characterAncestry==="Гном"||characterAncestry==="Полурослик"?25:30;
+    const speed=characterAncestry==="Дварф"||characterAncestry==="Гном"||characterAncestry==="Полурослик"?7.5:9;
     const passivePerception=10+wisMod+(characterSkills.includes("perception")?2:0);
     try {
       const maximumHp = Math.max(1, hitDie + conMod);
@@ -489,7 +493,7 @@ function App() {
         {active==="Персонажи"&&<section className="page-section">
           <div className="page-heading"><div><div className="eyebrow"><span/> ТВОИ ГЕРОИ</div><h1>Персонажи</h1><p className="subtitle">Личная коллекция героев для будущих приключений.</p></div><button className="button button-primary" onClick={()=>setCharacterModal(true)}><Plus size={17}/> Создать персонажа</button></div>
           <div className="notice-strip"><Shield size={17}/><span>{isGuest ? "Гостевые карточки сохраняются локально в этом браузере и пока не связаны с аккаунтом." : "Личные карточки сохраняются в аккаунте и не зависят от копий персонажей в кампаниях."}</span></div>{authError && <p className="validation-note" role="alert">{authError}</p>}
-          {characters.length===0?<EmptyState icon={<UserRound size={26}/>} title="Твоя коллекция пока пуста" description="Создай первого героя. В листе персонажа будут храниться характеристики, навыки, хиты, снаряжение и заметки." action="Создать персонажа" onAction={()=>setCharacterModal(true)}/>:<div className="character-grid">{characters.map(c=><article className="character-card" key={c.id}><div className="character-art"><div className="character-sigil"><UserRound size={35}/></div><span>УРОВЕНЬ {c.level}</span></div><div className="character-info"><h3>{c.name}</h3><p>{c.gender} · {c.ancestry}{c.subrace ? ` (${c.subrace})` : ""} · {c.className}</p><p className="character-background">{c.background} · {c.alignment}</p><div className="ability-preview">{abilityFields.map(ability=><span key={ability.id}><b>{ability.name}</b>{c.abilityScores[ability.id]} <small>{Math.floor((c.abilityScores[ability.id]-10)/2)>=0?"+":""}{Math.floor((c.abilityScores[ability.id]-10)/2)}</small></span>)}</div><div className="skill-preview"><b>Владения навыками</b><span>{c.skillProficiencies.map(id=>skillCatalog.find(skill=>skill.id===id)?.name).join(", ")}</span></div><div className="derived-preview"><span><b>ХИТЫ</b>{c.derived.maxHp}</span><span><b>КД</b>{c.derived.armorClass}</span><span><b>ИНИЦИАТИВА</b>{c.derived.initiative>=0?"+":""}{c.derived.initiative}</span><span><b>СКОРОСТЬ</b>{c.derived.speed} фт.</span><span><b>ПАСС. ВОСПРИЯТИЕ</b>{c.derived.passivePerception}</span><span><b>КОСТЬ ХИТОВ</b>{c.derived.hitDie}</span></div><div className="stat-preview"><span><b>КЛАСС</b>{c.className}</span><span><b>УРОВЕНЬ</b>{c.level}</span><span><b>СОСТОЯНИЕ</b>Личный</span></div><button className="button button-secondary full-width" onClick={() => openCharacterSheet(c)}>Открыть лист персонажа</button></div></article>)}</div>}
+          {characters.length===0?<EmptyState icon={<UserRound size={26}/>} title="Твоя коллекция пока пуста" description="Создай первого героя. В листе персонажа будут храниться характеристики, навыки, хиты, снаряжение и заметки." action="Создать персонажа" onAction={()=>setCharacterModal(true)}/>:<div className="character-grid">{characters.map(c=><article className="character-card" key={c.id}><div className="character-art"><div className="character-sigil"><UserRound size={35}/></div><span>УРОВЕНЬ {c.level}</span></div><div className="character-info"><h3>{c.name}</h3><p>{c.gender} · {c.ancestry}{c.subrace ? ` (${c.subrace})` : ""} · {c.className}</p><p className="character-background">{c.background} · {c.alignment}</p><div className="ability-preview">{abilityFields.map(ability=><span key={ability.id}><b>{ability.name}</b>{c.abilityScores[ability.id]} <small>{Math.floor((c.abilityScores[ability.id]-10)/2)>=0?"+":""}{Math.floor((c.abilityScores[ability.id]-10)/2)}</small></span>)}</div><div className="skill-preview"><b>Владения навыками</b><span>{c.skillProficiencies.map(id=>skillCatalog.find(skill=>skill.id===id)?.name).join(", ")}</span></div><div className="derived-preview"><span><b>ХИТЫ</b>{c.derived.maxHp}</span><span><b>КД</b>{c.derived.armorClass}</span><span><b>ИНИЦИАТИВА</b>{c.derived.initiative>=0?"+":""}{c.derived.initiative}</span><span><b>СКОРОСТЬ</b>{c.derived.speed} м</span><span><b>ПАСС. ВОСПРИЯТИЕ</b>{c.derived.passivePerception}</span><span><b>КОСТЬ ХИТОВ</b>{c.derived.hitDie}</span></div><div className="stat-preview"><span><b>КЛАСС</b>{c.className}</span><span><b>УРОВЕНЬ</b>{c.level}</span><span><b>СОСТОЯНИЕ</b>Личный</span></div><button className="button button-secondary full-width" onClick={() => openCharacterSheet(c)}>Открыть лист персонажа</button></div></article>)}</div>}
         </section>}
         {active==="Библиотека"&&<section className="page-section"><div className="page-heading"><div><div className="eyebrow"><span/> СПРАВОЧНЫЕ МАТЕРИАЛЫ</div><h1>Библиотека</h1><p className="subtitle">Игровые справочники и материалы кампаний.</p></div></div><div className="library-grid">{[{title:"Персонажи",desc:"Классы, происхождения, предыстории и развитие.",icon:<UserRound/>},{title:"Существа",desc:"Противники, союзники и игровые характеристики.",icon:<Swords/>},{title:"Заклинания",desc:"Магические эффекты и правила их применения.",icon:<WandSparkles/>},{title:"Предметы",desc:"Снаряжение, оружие, доспехи и сокровища.",icon:<Shield/>}].map(x=><article className="library-card" key={x.title}><div className="quick-icon purple-icon">{x.icon}</div><h3>{x.title}</h3><p>{x.desc}</p><span className="coming-label">Раздел готовится</span></article>)}</div></section>}
         {active==="Администрирование"&&sessionUser.platformRole==="ADMIN"&&!isGuest&&<AdminPanel/>}
@@ -568,7 +572,7 @@ function CharacterSheet({character,currentHp,temporaryHp,onCurrentHpChange,onTem
     <div className="sheet-combat-strip">
       <div><span>Класс доспеха</span><strong>{character.derived.armorClass}</strong></div>
       <div><span>Инициатива</span><strong>{signedBonus(character.derived.initiative)}</strong></div>
-      <div><span>Скорость</span><strong>{Number((character.derived.speed * 0.3).toFixed(1))} м</strong></div>
+      <div><span>Скорость</span><strong>{Number(character.derived.speed.toFixed(1))} м</strong></div>
       <div><span>Пассивное восприятие</span><strong>{Number(data.passivePerception ?? character.derived.passivePerception)}</strong></div>
     </div>
     <form className="sheet-hp-form" onSubmit={onSave}>

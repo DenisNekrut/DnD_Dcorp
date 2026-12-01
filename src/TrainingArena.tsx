@@ -80,7 +80,7 @@ const makeTrainingHero=(className:string,level:number,scores:Record<string,numbe
   const con=trainingModifier(scores.con??10);
   const maxHp=Math.max(1,hitDie+con+(level-1)*Math.max(1,Math.floor(hitDie/2)+1+con));
   const spellcaster=TRAINING_SPELLCASTERS.includes(className);
-  return {id:"training-template",name:"Тренировочный "+className,className,level,abilityScores:scores,skillProficiencies:[],rawData:{features:TRAINING_FEATURES[className]??[],spells:spellcaster?["Тест заклинательной атаки"]:[],attacks:["Обычная атака"]},derived:{maxHp,armorClass:10+trainingModifier(scores.dex??10),speed:30}};
+  return {id:"training-template",name:"Тренировочный "+className,className,level,abilityScores:scores,skillProficiencies:[],rawData:{features:TRAINING_FEATURES[className]??[],spells:spellcaster?["Тест заклинательной атаки"]:[],attacks:["Обычная атака"]},derived:{maxHp,armorClass:10+trainingModifier(scores.dex??10),speed:9}};
 };
 
 export default function TrainingArena({characters}:Props) {
@@ -297,7 +297,7 @@ export default function TrainingArena({characters}:Props) {
         visited.add(key);queue.push([next,steps+1]);
       }
     }
-    const movementLimitMeters=Math.max(0,Number(hero.derived.speed||0)*0.3);
+    const movementLimitMeters=Math.max(0,Number(hero.derived.speed||0));
     const movementRemainingMeters=Math.max(0,movementLimitMeters-movementUsedMeters);
     const pathMeters=pathLength===null?0:pathLength*CELL_METERS;
     if(pathLength===null){addLog("Путь перекрыт препятствиями или занят целью.");return;}
@@ -425,7 +425,7 @@ export default function TrainingArena({characters}:Props) {
           <label className="training-field">Уровень героя<input type="number" min="1" max="20" value={trainingLevel} onChange={event=>setTrainingLevel(Math.max(1,Math.min(20,Number(event.target.value)||1)))}/></label>
           <div className="training-template-abilities"><strong>Характеристики тренировочного героя</strong><div>{TRAINING_HEROES.map(key=><label key={key}>{abilityList.find(item=>item.id===key)?.name}<input type="number" min="1" max="30" value={trainingScores[key]} onChange={event=>setTrainingScores(current=>({...current,[key]:Math.max(1,Math.min(30,Number(event.target.value)||1))}))}/></label>)}</div><small>Профиль временный: он не создаёт персонажа и не сохраняется в коллекции.</small></div>
         </>}
-        <div className="training-hero-stats"><div><span>Уровень</span><strong>{hero.level}</strong></div><div><span>Класс защиты</span><strong>{armorClass}</strong></div><div><span>Скорость</span><strong>{Number((hero.derived.speed * 0.3).toFixed(1))} м</strong></div></div>
+        <div className="training-hero-stats"><div><span>Уровень</span><strong>{hero.level}</strong></div><div><span>Класс защиты</span><strong>{armorClass}</strong></div><div><span>Скорость</span><strong>{Number((hero.derived.speed).toFixed(1))} м</strong></div></div>
         <div className="training-panel-title"><h2>Тип испытания</h2></div>
         <div className="training-targets">{(Object.keys(targetPresets) as TargetMode[]).map(key=><button key={key} className={target===key?"selected":""} onClick={()=>reset(key)}><b>{targetPresets[key].symbol} {targetPresets[key].name}</b><small>{key==="dummy"?"Проверка атак и урона":key==="skeleton"?"Нежить и контроль":key==="troll"?"Выносливость и высокий запас хитов":"Бой и получение урона"}</small></button>)}</div>
         <button className="training-reset" onClick={()=>reset()}><RotateCcw size={15}/> Сбросить тренировку</button>
@@ -439,7 +439,7 @@ export default function TrainingArena({characters}:Props) {
           <label className="training-field training-target-ac">Класс защиты цели (КД)<input type="number" min="1" max="40" value={targetArmorClass} onChange={event=>setTargetArmorClass(Math.max(1,Math.min(40,Number(event.target.value)||1)))}/></label>
         </div>
         <div className="training-vitals"><div><div><Heart size={16}/> <b>Хиты героя</b><strong>{heroHp} / {hpMax}</strong></div><div className="training-bar"><i style={{width:`${Math.max(0,heroHp/hpMax*100)}%`}}/></div></div><div><div><Shield size={16}/> <b>Временные хиты</b><strong>{tempHp}</strong></div><div className="training-bar temp"><i style={{width:`${Math.min(100,tempHp/Math.max(1,hpMax)*100)}%`}}/></div></div></div>
-        <div className="training-movement"><div><span>Перемещение за ход</span><strong>{Math.max(0,Number(hero.derived.speed||0)*0.3-movementUsedMeters).toFixed(1)} / {(Number(hero.derived.speed||0)*0.3).toFixed(1)} м</strong></div><div className="training-bar"><i style={{width:`${Number(hero.derived.speed||0)>0?Math.min(100,movementUsedMeters/(Number(hero.derived.speed||0)*0.3)*100):0}%`}}/></div><small>Потраченный запас учитывается между несколькими перемещениями и восстанавливается после хода противников.</small></div>
+        <div className="training-movement"><div><span>Перемещение за ход</span><strong>{Math.max(0,Number(hero.derived.speed||0)-movementUsedMeters).toFixed(1)} / {(Number(hero.derived.speed||0)).toFixed(1)} м</strong></div><div className="training-bar"><i style={{width:`${Number(hero.derived.speed||0)>0?Math.min(100,movementUsedMeters/(Number(hero.derived.speed||0))*100):0}%`}}/></div><small>Потраченный запас учитывается между несколькими перемещениями и восстанавливается после хода противников.</small></div>
         <div className="training-actions"><h3>Действия героя</h3><label className="training-field">Характеристика обычной атаки<select value={weaponAttackAbility} onChange={event=>setWeaponAttackAbility(event.target.value as "str"|"dex")}><option value="str">Сила</option><option value="dex">Ловкость</option></select></label><label className="training-field">Тип расхода действия<select value={selectedActionCost} onChange={event=>setSelectedActionCost(event.target.value as "action"|"bonus"|"reaction"|"free"|"auto")}><option value="action">Действие</option><option value="bonus">Бонусное действие</option><option value="reaction">Реакция</option><option value="free">Без расхода</option><option value="auto">Авто по явной пометке</option></select></label><div className="training-resource-status"><span>Действие: {actionUsed?"использовано":"доступно"}</span><span>Бонусное: {bonusActionUsed?"использовано":"доступно"}</span><span>Реакция: {reactionUsed?"использована":"доступна"}</span></div><div className="training-action-grid"><button onClick={()=>testAction("Обычная атака","Атака")}><Swords size={17}/> Обычная атака</button>{actions.slice(0,5).map((item,index)=><button key={item.name+index} onClick={()=>testAction(item.name,item.kind,item.actionCost)}><Activity size={16}/>{item.name}<small>{selectedActionCost==="auto"?(item.actionCost??inferExplicitActionCost(item.name)?actionCostLabel[(item.actionCost??inferExplicitActionCost(item.name))!]: "Требуется выбор вручную"):actionCostLabel[selectedActionCost]}</small></button>)}</div>{actions.length===0&&<p className="training-muted">Особенности отмечаются как активированные; заклинания проходят проверку атаки без выдуманной формулы урона. Обычные атаки используют тестовый профиль 1к8.</p>}</div>
         {targetPresets[target].aggressive&&<div className="training-orc-controls">
           <div className="training-opponent-settings">
@@ -525,7 +525,7 @@ export default function TrainingArena({characters}:Props) {
           <div><b>Герой:</b> клетка {heroPosition.x+1}, {heroPosition.y+1}</div>
           <div><b>Цель:</b> клетка {targetPosition.x+1}, {targetPosition.y+1}</div>
           <div><b>Расстояние:</b> {distanceInMeters(heroPosition,targetPosition).toFixed(1)} м</div>
-          <div><b>Скорость за ход:</b> {(Number(hero.derived.speed||0)*0.3).toFixed(1)} м</div>
+          <div><b>Скорость за ход:</b> {(Number(hero.derived.speed||0)).toFixed(1)} м</div>
         </div>
         <div className="training-map-actions">
           <button className={placingTarget?"selected":""} onClick={()=>setPlacingTarget(value=>!value)}>{placingTarget?"Отмена размещения":"Переместить цель"}</button>

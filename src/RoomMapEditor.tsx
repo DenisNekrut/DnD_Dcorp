@@ -109,7 +109,7 @@ export default function RoomMapEditor({ objects, onChange, canEdit, visibleLayer
         width: Math.hypot(dx, dy) / rect.width * 100,
         angle: Math.atan2(dy, dx) * 180 / Math.PI,
         cells,
-        meters: Math.round(cells * 1.5),
+        meters: Number((cells * 1.5).toFixed(1)),
       });
       return;
     }
@@ -283,7 +283,7 @@ export default function RoomMapEditor({ objects, onChange, canEdit, visibleLayer
         <button type="button" className={drawingMode === "wall" ? "tool-active" : ""} disabled={!canEdit || layerLocks.structures || !visibleLayers.structures} onClick={() => { setMeasureTool(null); setDrawingMode(value => value === "wall" ? null : "wall"); }}><Fence size={14}/> {drawingMode === "wall" ? "Стоп: стена" : "Рисовать стену"}</button>
         <button type="button" className={drawingMode === "room" ? "tool-active" : ""} disabled={!canEdit || layerLocks.structures || !visibleLayers.structures} onClick={() => { setMeasureTool(null); setDrawingMode(value => value === "room" ? null : "room"); }}><House size={14}/> {drawingMode === "room" ? "Стоп: комната" : "Создать комнату"}</button>
       </>}
-      <button type="button" className={measurementMode === "distance" ? "tool-active" : ""} title="Измерить расстояние по сетке: 1 клетка = 1,5 м; диагональ считается по правилу 1,5/3 м" onClick={() => setMeasureTool(measurementMode === "distance" ? null : "distance")}><Ruler size={14}/> Линейка</button>
+      <button type="button" className={measurementMode === "distance" ? "tool-active" : ""} title="Измерить расстояние по сетке: 1 клетка = 1,5 м; диагональ считается как 1,5 м за клетку" onClick={() => setMeasureTool(measurementMode === "distance" ? null : "distance")}><Ruler size={14}/> Линейка</button>
       <label className="radius-size-select">Размер
         <select value={areaSizeMeters} onChange={event => { setAreaSizeMeters(Number(event.target.value)); setAreaPreview(null); }} aria-label="Размер шаблона в метрах">
           {[1.5, 3, 4.5, 6, 9, 12, 18].map(value => <option key={value} value={value}>{value} м</option>)}

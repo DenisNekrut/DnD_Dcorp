@@ -50,10 +50,7 @@ const getGridDistanceMeters = (
   if (!bounds || bounds.width <= 0 || bounds.height <= 0 || cellSizePx <= 0) return null;
   const horizontal = Math.round(Math.abs(first.x - second.x) / 100 * bounds.width / cellSizePx);
   const vertical = Math.round(Math.abs(first.y - second.y) / 100 * bounds.height / cellSizePx);
-  const diagonal = Math.min(horizontal, vertical);
-  const straight = Math.max(horizontal, vertical) - diagonal;
-  const diagonalMeters = Math.floor(diagonal / 2) * 3 + (diagonal % 2) * 1.5;
-  return Number(((straight * 1.5) + diagonalMeters).toFixed(2));
+  return Number((Math.max(horizontal, vertical) * 1.5).toFixed(2));
 };
 
 const parseDamageFormula = (formula: string) => {
