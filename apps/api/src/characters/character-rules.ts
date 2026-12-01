@@ -200,7 +200,7 @@ export function normalizeCharacterData(input: Record<string, unknown>) {
     passivePerception,
     armorClass: numberField(input.armorClass, 'armorClass', 10, 0),
     initiative: abilityModifiers.dex,
-    speed: numberField(input.speed, 'speed', 30, 0),
+    speed: numberField(input.speed, 'speed', 9, 0),
     hitPoints,
     hitDice,
     deathSaves,
