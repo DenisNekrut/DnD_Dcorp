@@ -789,3 +789,36 @@
     animation: none !important;
   }
 }
+
+
+/* Motion pass 3: briefly emphasize target HP changes */
+.training-opponent .opponent-hp {
+  transform-origin: center;
+}
+
+.training-opponent .opponent-hp b {
+  display: inline-block;
+  animation: training-hp-change .24s ease-out both;
+}
+
+@keyframes training-hp-change {
+  0% {
+    opacity: .65;
+    transform: scale(.88);
+    color: #f3c878;
+  }
+  65% {
+    transform: scale(1.12);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+    color: inherit;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .training-opponent .opponent-hp b {
+    animation: none !important;
+  }
+}
