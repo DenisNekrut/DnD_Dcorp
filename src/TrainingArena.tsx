@@ -286,7 +286,7 @@ export default function TrainingArena({characters}:Props) {
       const result=extraDamage.get(enemy.id);
       if(!result)return enemy;
       return {...enemy,hp:Math.max(0,enemy.hp-result.damage),regenerationSuppressed:enemy.type==="troll"&&(damageType==="acid"||damageType==="fire")&&result.damage>0?true:enemy.regenerationSuppressed};
-    }));
+    }));}
     addLog("Зона ("+areaShape+", "+areaSize+" м), тип урона: "+(damageTypes.find(item=>item.id===damageType)?.name??damageType)+", спасбросок "+(abilityList.find(item=>item.id===areaSaveAbility)?.name??areaSaveAbility)+", Сл "+dc+": "+updates.map(item=>item.name+" — d20 "+item.saveRoll+" + "+item.saveBonus+" = "+item.total+(item.success?" (успех)":" (провал)")+", "+defenseNames[item.defense]+"; "+item.damage+" урона").join("; ")+". Сначала применена половина урона за успешный спасбросок, затем защита от выбранного типа урона.");
   };
   const moveHeroTo=(destination:GridPoint)=>{
