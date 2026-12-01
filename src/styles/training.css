@@ -822,3 +822,31 @@
     animation: none !important;
   }
 }
+
+
+/* Motion pass 4: visible, brief feedback when a tactical target's HP changes */
+.training-cell.target-damaged {
+  animation: training-target-damage .3s ease-out both;
+}
+
+@keyframes training-target-damage {
+  0% {
+    filter: brightness(1.75) saturate(1.25);
+    box-shadow: inset 0 0 0 3px rgba(255, 220, 166, .9), 0 0 14px rgba(224, 139, 91, .55);
+    transform: scale(.9);
+  }
+  55% {
+    filter: brightness(1.2);
+    transform: scale(1.06);
+  }
+  100% {
+    filter: brightness(1);
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .training-cell.target-damaged {
+    animation: none !important;
+  }
+}
