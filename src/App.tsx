@@ -91,12 +91,16 @@ type ApiCharacter = { id: string; name: string; data: Record<string, unknown> };
 type ApiCampaign = { id: string; name: string; description?: string | null; applicationsOpen?: boolean; ownerId?: string; memberships?: Array<{ status: string; role?: string }>; _count?: { memberships?: number } };
 type GuestWorkspace = { campaigns: Campaign[]; characters: Character[] };
 const GUEST_STORAGE_KEY = "dnd-dcorp-guest-workspace-v1";
+const normalizeMetricSpeed = (value: unknown): number => {
+  const speed = Number(value ?? 9);
+  return speed > 15 ? Number((speed * 0.3).toFixed(1)) : speed;
+};
 function readGuestWorkspace(): GuestWorkspace {
   try {
     const raw = window.localStorage.getItem(GUEST_STORAGE_KEY);
     if (!raw) return { campaigns: [], characters: [] };
     const parsed = JSON.parse(raw) as Partial<GuestWorkspace>;
-    return { campaigns: Array.isArray(parsed.campaigns) ? parsed.campaigns : [], characters: Array.isArray(parsed.characters) ? parsed.characters : [] };
+    return { campaigns: Array.isArray(parsed.campaigns) ? parsed.campaigns : [], characters: Array.isArray(parsed.characters) ? parsed.characters.map(character => ({ ...character, rawData: { ...(character.rawData ?? {}), speed: normalizeMetricSpeed(character.rawData?.speed ?? character.derived.speed) }, derived: { ...character.derived, speed: normalizeMetricSpeed(character.derived.speed) } })) : [] };
   } catch { return { campaigns: [], characters: [] }; }
 }
 
@@ -111,10 +115,10 @@ function mapApiCharacter(item: ApiCharacter): Character {
     className: String(data.characterClass ?? ""), background: String(data.background ?? ""),
     alignment: String(data.alignment ?? ""), level: Number(data.level ?? 1),
     abilityScores: scores, skillProficiencies: Array.isArray(data.skillProficiencies) ? data.skillProficiencies as string[] : [],
-    rawData: data,
+    rawData: { ...data, speed: normalizeMetricSpeed(data.speed) },
     derived: {
       maxHp: Number(hp.maximum ?? 1), armorClass: Number(data.armorClass ?? 10),
-      initiative: Number(data.initiative ?? 0), speed: Number(data.speed ?? 9),
+      initiative: Number(data.initiative ?? 0), speed: normalizeMetricSpeed(data.speed),
       passivePerception: Number(data.passivePerception ?? 10), hitDie: String(hitDice.die ?? "d8").replace("d", "к"),
     },
   };
