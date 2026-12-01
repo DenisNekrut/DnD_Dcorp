@@ -5,13 +5,26 @@ NestJS API package. The frontend remains at the repository root; the backend is 
 ## Local setup
 
 1. Copy `.env.example` to `.env` and set a long random `JWT_SECRET`.
-2. Start PostgreSQL and set `DATABASE_URL`.
+2. Set `DATABASE_URL` to the pooled PostgreSQL connection and `DATABASE_URL_UNPOOLED` to the direct connection used by Prisma CLI.
 3. Run `npm install` in this directory.
 4. Run `npx prisma generate`.
 5. Run `npx prisma migrate dev --name init` against a development database.
 6. Run `npm run start:dev`.
 
 The API listens on port 3000 by default and exposes routes under `/api`.
+
+## Vercel + Neon Dev
+
+Deploy this folder as a Vercel project with Root Directory `apps/api`. Vercel detects the NestJS entrypoint in `src/main.ts`.
+
+- `DATABASE_URL`: Neon pooled URL (hostname contains `-pooler`) for runtime requests.
+- `DATABASE_URL_UNPOOLED`: Neon direct URL for Prisma CLI schema operations.
+- `WEB_ORIGIN=https://denisnekrut.github.io`
+- `COOKIE_SECURE=true`
+- `COOKIE_SAME_SITE=none`
+- `JWT_SECRET`: a long random secret stored only in Vercel environment variables.
+
+The `GET /api/health` endpoint executes `SELECT 1` against PostgreSQL and returns a successful response only when the query succeeds. GitHub Actions calls this endpoint on a roughly 14-minute schedule; see [the deployment guide](../../docs/DEPLOYMENT_VERCEL_NEON.md).
 
 ## Authentication
 
